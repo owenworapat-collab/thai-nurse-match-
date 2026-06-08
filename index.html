@@ -182,8 +182,8 @@ const panel={background:C.w,border:`1px solid ${C.g200}`,borderRadius:16,padding
 const chip=(on)=>({padding:"9px 14px",borderRadius:11,fontSize:13,cursor:"pointer",...F,fontWeight:on?700:600,background:on?C.green:C.w,color:on?C.w:C.g600,border:`1.5px solid ${on?C.green:C.g200}`,transition:"all .15s"});
 const seg=(on)=>({flex:1,padding:"11px 8px",borderRadius:12,fontSize:13.5,cursor:"pointer",...F,fontWeight:on?700:600,background:on?`linear-gradient(135deg,${C.green},${C.ac})`:C.w,color:on?C.w:C.g600,border:`1.5px solid ${on?C.green:C.g200}`,transition:"all .15s",boxShadow:on?"0 6px 14px rgba(22,163,74,0.25)":"none"});
 
-const ADMINS=["owen25853"];
-const isAdminUser=(u)=>!!u&&ADMINS.includes(u.username);
+const ADMINS=["owenworapat@gmail.com"];
+const isAdminUser=(u)=>!!u&&ADMINS.includes(u.email);
 
 function useResponsive(){
   const[w,setW]=useState(typeof window!=="undefined"?window.innerWidth:1024);
