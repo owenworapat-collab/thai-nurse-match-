@@ -1,0 +1,886 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>THAI NURSE MATCH · ค้นหาคู่สลับย้าย</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  html,body,#root{margin:0;padding:0;min-height:100%;}
+  body{font-family:'Sarabun',sans-serif;background:#f0fdf4;}
+  *{box-sizing:border-box;}
+  input,select,button{font-family:inherit;}
+</style>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react" data-type="module">
+const { useState, useMemo, useEffect, useCallback } = React;
+
+/* ── Supabase config ── */
+const SUPABASE_URL = "https://iroqczqzkliybwjnszdl.supabase.co";
+const SUPABASE_KEY = "sb_publishable_FEqlEF3tmbqxf3jKhEvKaw_0aJ3OgLh";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const HOSPITALS_RAW = [
+  {n:"รพ.ศิริราช",d:"บางกอกน้อย",p:"กรุงเทพมหานคร",t:"รพศ"},
+  {n:"รพ.รามาธิบดี",d:"ราษฎร์บูรณะ",p:"กรุงเทพมหานคร",t:"รพศ"},
+  {n:"รพ.จุฬาลงกรณ์",d:"ปทุมวัน",p:"กรุงเทพมหานคร",t:"รพศ"},
+  {n:"รพ.ราชวิถี",d:"ราชเทวี",p:"กรุงเทพมหานคร",t:"รพศ"},
+  {n:"รพ.นพรัตนราชธานี",d:"คันนายาว",p:"กรุงเทพมหานคร",t:"รพศ"},
+  {n:"รพ.ภูมิพลอดุลยเดช",d:"สายไหม",p:"กรุงเทพมหานคร",t:"รพศ"},
+  {n:"รพ.พระมงกุฎเกล้า",d:"พญาไท",p:"กรุงเทพมหานคร",t:"รพศ"},
+  {n:"รพ.เลิดสิน",d:"บางรัก",p:"กรุงเทพมหานคร",t:"รพท"},
+  {n:"รพ.วชิรพยาบาล",d:"ดุสิต",p:"กรุงเทพมหานคร",t:"รพท"},
+  {n:"รพ.กลาง",d:"ป้อมปราบฯ",p:"กรุงเทพมหานคร",t:"รพท"},
+  {n:"รพ.ตากสิน",d:"คลองสาน",p:"กรุงเทพมหานคร",t:"รพท"},
+  {n:"รพ.เจริญกรุงประชารักษ์",d:"บางคอแหลม",p:"กรุงเทพมหานคร",t:"รพท"},
+  {n:"รพ.สิรินธร",d:"ลาดกระบัง",p:"กรุงเทพมหานคร",t:"รพท"},
+  {n:"รพ.สมเด็จเจ้าพระยา",d:"คลองสาน",p:"กรุงเทพมหานคร",t:"รพท"},
+  {n:"รพ.ขอนแก่น",d:"เมืองขอนแก่น",p:"ขอนแก่น",t:"รพศ"},
+  {n:"รพ.ชุมแพ",d:"ชุมแพ",p:"ขอนแก่น",t:"รพท"},
+  {n:"รพ.เชียงรายประชานุเคราะห์",d:"เมืองเชียงราย",p:"เชียงราย",t:"รพศ"},
+  {n:"รพ.มหาราชนครเชียงใหม่",d:"เมืองเชียงใหม่",p:"เชียงใหม่",t:"รพศ"},
+  {n:"รพ.นครพิงค์",d:"แม่ริม",p:"เชียงใหม่",t:"รพท"},
+  {n:"รพ.มหาราชนครราชสีมา",d:"เมืองนครราชสีมา",p:"นครราชสีมา",t:"รพศ"},
+  {n:"รพ.สรรพสิทธิประสงค์",d:"เมืองอุบลราชธานี",p:"อุบลราชธานี",t:"รพศ"},
+  {n:"รพ.อุดรธานี",d:"เมืองอุดรธานี",p:"อุดรธานี",t:"รพศ"},
+  {n:"รพ.มหาราชนครศรีธรรมราช",d:"เมืองนครศรีธรรมราช",p:"นครศรีธรรมราช",t:"รพศ"},
+  {n:"รพ.สงขลานครินทร์",d:"หาดใหญ่",p:"สงขลา",t:"รพศ"},
+  {n:"รพ.หาดใหญ่",d:"หาดใหญ่",p:"สงขลา",t:"รพท"},
+  {n:"รพ.สงขลา",d:"เมืองสงขลา",p:"สงขลา",t:"รพท"},
+  {n:"รพ.พุทธชินราช",d:"เมืองพิษณุโลก",p:"พิษณุโลก",t:"รพศ"},
+  {n:"รพ.สวรรค์ประชารักษ์",d:"เมืองนครสวรรค์",p:"นครสวรรค์",t:"รพศ"},
+  {n:"รพ.มุกดาหาร",d:"เมืองมุกดาหาร",p:"มุกดาหาร",t:"รพท"},
+  {n:"รพ.นครพนม",d:"เมืองนครพนม",p:"นครพนม",t:"รพท"},
+  {n:"รพ.สกลนคร",d:"เมืองสกลนคร",p:"สกลนคร",t:"รพท"},
+  {n:"รพ.ยโสธร",d:"เมืองยโสธร",p:"ยโสธร",t:"รพท"},
+  {n:"รพ.ร้อยเอ็ด",d:"เมืองร้อยเอ็ด",p:"ร้อยเอ็ด",t:"รพท"},
+  {n:"รพ.มหาสารคาม",d:"เมืองมหาสารคาม",p:"มหาสารคาม",t:"รพท"},
+  {n:"รพ.กาฬสินธุ์",d:"เมืองกาฬสินธุ์",p:"กาฬสินธุ์",t:"รพท"},
+  {n:"รพ.ชัยภูมิ",d:"เมืองชัยภูมิ",p:"ชัยภูมิ",t:"รพท"},
+  {n:"รพ.บุรีรัมย์",d:"เมืองบุรีรัมย์",p:"บุรีรัมย์",t:"รพท"},
+  {n:"รพ.สุรินทร์",d:"เมืองสุรินทร์",p:"สุรินทร์",t:"รพท"},
+  {n:"รพ.ศรีสะเกษ",d:"เมืองศรีสะเกษ",p:"ศรีสะเกษ",t:"รพท"},
+  {n:"รพ.อำนาจเจริญ",d:"เมืองอำนาจเจริญ",p:"อำนาจเจริญ",t:"รพท"},
+  {n:"รพ.หนองคาย",d:"เมืองหนองคาย",p:"หนองคาย",t:"รพท"},
+  {n:"รพ.เลย",d:"เมืองเลย",p:"เลย",t:"รพท"},
+  {n:"รพ.หนองบัวลำภู",d:"เมืองหนองบัวลำภู",p:"หนองบัวลำภู",t:"รพท"},
+  {n:"รพ.บึงกาฬ",d:"เมืองบึงกาฬ",p:"บึงกาฬ",t:"รพท"},
+  {n:"รพ.ระยอง",d:"เมืองระยอง",p:"ระยอง",t:"รพท"},
+  {n:"รพ.ชลบุรี",d:"เมืองชลบุรี",p:"ชลบุรี",t:"รพศ"},
+  {n:"รพ.ตราด",d:"เมืองตราด",p:"ตราด",t:"รพท"},
+  {n:"รพ.จันทบุรี (พระปกเกล้า)",d:"เมืองจันทบุรี",p:"จันทบุรี",t:"รพท"},
+  {n:"รพ.ปราจีนบุรี",d:"เมืองปราจีนบุรี",p:"ปราจีนบุรี",t:"รพท"},
+  {n:"รพ.สระแก้ว",d:"เมืองสระแก้ว",p:"สระแก้ว",t:"รพท"},
+  {n:"รพ.ฉะเชิงเทรา (พุทธโสธร)",d:"เมืองฉะเชิงเทรา",p:"ฉะเชิงเทรา",t:"รพท"},
+  {n:"รพ.นครนายก",d:"เมืองนครนายก",p:"นครนายก",t:"รพท"},
+  {n:"รพ.ราชบุรี",d:"เมืองราชบุรี",p:"ราชบุรี",t:"รพท"},
+  {n:"รพ.กาญจนบุรี (พหลพลพยุหเสนา)",d:"เมืองกาญจนบุรี",p:"กาญจนบุรี",t:"รพท"},
+  {n:"รพ.เพชรบุรี",d:"เมืองเพชรบุรี",p:"เพชรบุรี",t:"รพท"},
+  {n:"รพ.ประจวบคีรีขันธ์",d:"เมืองประจวบคีรีขันธ์",p:"ประจวบคีรีขันธ์",t:"รพท"},
+  {n:"รพ.สมุทรสาคร",d:"เมืองสมุทรสาคร",p:"สมุทรสาคร",t:"รพท"},
+  {n:"รพ.สมุทรปราการ",d:"เมืองสมุทรปราการ",p:"สมุทรปราการ",t:"รพท"},
+  {n:"รพ.นนทบุรี (พระนั่งเกล้า)",d:"เมืองนนทบุรี",p:"นนทบุรี",t:"รพท"},
+  {n:"รพ.ปทุมธานี",d:"เมืองปทุมธานี",p:"ปทุมธานี",t:"รพท"},
+  {n:"รพ.พระนครศรีอยุธยา",d:"เมืองพระนครศรีอยุธยา",p:"พระนครศรีอยุธยา",t:"รพท"},
+  {n:"รพ.ลพบุรี (พระนารายณ์มหาราช)",d:"เมืองลพบุรี",p:"ลพบุรี",t:"รพท"},
+  {n:"รพ.สระบุรี",d:"เมืองสระบุรี",p:"สระบุรี",t:"รพท"},
+  {n:"รพ.สิงห์บุรี",d:"เมืองสิงห์บุรี",p:"สิงห์บุรี",t:"รพท"},
+  {n:"รพ.อ่างทอง",d:"เมืองอ่างทอง",p:"อ่างทอง",t:"รพท"},
+  {n:"รพ.ชัยนาท",d:"เมืองชัยนาท",p:"ชัยนาท",t:"รพท"},
+  {n:"รพ.นครปฐม",d:"เมืองนครปฐม",p:"นครปฐม",t:"รพท"},
+  {n:"รพ.สุพรรณบุรี",d:"เมืองสุพรรณบุรี",p:"สุพรรณบุรี",t:"รพท"},
+  {n:"รพ.กำแพงเพชร",d:"เมืองกำแพงเพชร",p:"กำแพงเพชร",t:"รพท"},
+  {n:"รพ.พิษณุโลก 2",d:"เมืองพิษณุโลก",p:"พิษณุโลก",t:"รพท"},
+  {n:"รพ.พิจิตร",d:"เมืองพิจิตร",p:"พิจิตร",t:"รพท"},
+  {n:"รพ.เพชรบูรณ์",d:"เมืองเพชรบูรณ์",p:"เพชรบูรณ์",t:"รพท"},
+  {n:"รพ.สุโขทัย",d:"เมืองสุโขทัย",p:"สุโขทัย",t:"รพท"},
+  {n:"รพ.อุตรดิตถ์",d:"เมืองอุตรดิตถ์",p:"อุตรดิตถ์",t:"รพท"},
+  {n:"รพ.แพร่",d:"เมืองแพร่",p:"แพร่",t:"รพท"},
+  {n:"รพ.น่าน",d:"เมืองน่าน",p:"น่าน",t:"รพท"},
+  {n:"รพ.ลำปาง",d:"เมืองลำปาง",p:"ลำปาง",t:"รพท"},
+  {n:"รพ.ลำพูน",d:"เมืองลำพูน",p:"ลำพูน",t:"รพท"},
+  {n:"รพ.แม่ฮ่องสอน (ศรีสังวาลย์)",d:"เมืองแม่ฮ่องสอน",p:"แม่ฮ่องสอน",t:"รพท"},
+  {n:"รพ.ตาก",d:"เมืองตาก",p:"ตาก",t:"รพท"},
+  {n:"รพ.พะเยา",d:"เมืองพะเยา",p:"พะเยา",t:"รพท"},
+  {n:"รพ.ตรัง",d:"เมืองตรัง",p:"ตรัง",t:"รพท"},
+  {n:"รพ.พัทลุง",d:"เมืองพัทลุง",p:"พัทลุง",t:"รพท"},
+  {n:"รพ.สตูล",d:"เมืองสตูล",p:"สตูล",t:"รพท"},
+  {n:"รพ.ปัตตานี",d:"เมืองปัตตานี",p:"ปัตตานี",t:"รพท"},
+  {n:"รพ.ยะลา",d:"เมืองยะลา",p:"ยะลา",t:"รพท"},
+  {n:"รพ.นราธิวาส",d:"เมืองนราธิวาส",p:"นราธิวาส",t:"รพท"},
+  {n:"รพ.กระบี่",d:"เมืองกระบี่",p:"กระบี่",t:"รพท"},
+  {n:"รพ.พังงา",d:"เมืองพังงา",p:"พังงา",t:"รพท"},
+  {n:"รพ.ภูเก็ต (วชิระ)",d:"เมืองภูเก็ต",p:"ภูเก็ต",t:"รพท"},
+  {n:"รพ.สุราษฎร์ธานี",d:"เมืองสุราษฎร์ธานี",p:"สุราษฎร์ธานี",t:"รพท"},
+  {n:"รพ.ชุมพร",d:"เมืองชุมพร",p:"ชุมพร",t:"รพท"},
+  {n:"รพ.ระนอง",d:"เมืองระนอง",p:"ระนอง",t:"รพท"},
+  {n:"รพ.อุทัยธานี",d:"เมืองอุทัยธานี",p:"อุทัยธานี",t:"รพท"},
+];
+
+const HOSPITALS = HOSPITALS_RAW.map(h=>({
+  ...h,
+  label:`${h.n} · ${h.d} · ${h.p}`,
+  key:`${h.n} ${h.d} ${h.p} ${h.t}`.toLowerCase(),
+}));
+
+const WARDS = [
+  "ICU Med (อายุรกรรมวิกฤต)","ICU Surg (ศัลยกรรมวิกฤต)","ICU Cardiac (หัวใจวิกฤต)",
+  "ICU Neuro (ประสาทวิกฤต)","ICU Peds (กุมารวิกฤต)","MICU","SICU","NICU","PICU","CCU",
+  "Step-down Unit","Ward อายุรกรรมทั่วไป","Ward อายุรกรรมชาย","Ward อายุรกรรมหญิง",
+  "Ward ประสาทวิทยา","Ward หัวใจ","Ward ทางเดินหายใจ","Ward GI","Ward ต่อมไร้ท่อ",
+  "Ward โรคไต","Ward โรคเลือด","Ward มะเร็ง","Ward โรคติดเชื้อ",
+  "Ward ศัลยกรรมทั่วไป","Ward ออร์โธปิดิกส์","Ward ประสาทศัลยกรรม",
+  "Ward กุมารเวชทั่วไป","Ward สูติกรรม","Ward นรีเวช","Ward ห้องคลอด","Ward หลังคลอด",
+  "Ward หู คอ จมูก","Ward จักษุ","Ward จิตเวช","ER / ห้องฉุกเฉิน","OR / ห้องผ่าตัด",
+  "OPD อายุรกรรม","OPD ศัลยกรรม","OPD กุมารเวช","OPD สูติ-นรีเวช",
+  "Dialysis / ไตเทียม","Palliative Care","Rehabilitation","วิสัญญีวิทยา",
+  "รังสีวิทยา","เวชศาสตร์ฉุกเฉิน","เวชศาสตร์ครอบครัว",
+];
+
+const PROVINCES=[...new Set(HOSPITALS_RAW.map(h=>h.p))].sort();
+
+const NEIGHBORS={
+  "กรุงเทพมหานคร":["นนทบุรี","ปทุมธานี","สมุทรปราการ","สมุทรสาคร","นครปฐม","ฉะเชิงเทรา"],
+  "นนทบุรี":["กรุงเทพมหานคร","ปทุมธานี","พระนครศรีอยุธยา","นครปฐม"],
+  "ปทุมธานี":["กรุงเทพมหานคร","นนทบุรี","พระนครศรีอยุธยา","สระบุรี","นครนายก","ฉะเชิงเทรา"],
+  "สมุทรปราการ":["กรุงเทพมหานคร","ฉะเชิงเทรา"],
+  "สมุทรสาคร":["กรุงเทพมหานคร","นครปฐม","ราชบุรี"],
+  "นครปฐม":["กรุงเทพมหานคร","สมุทรสาคร","ราชบุรี","กาญจนบุรี","สุพรรณบุรี"],
+  "พระนครศรีอยุธยา":["ปทุมธานี","สระบุรี","ลพบุรี","อ่างทอง","สุพรรณบุรี"],
+  "สระบุรี":["ปทุมธานี","ลพบุรี","นครราชสีมา","นครนายก"],
+  "ลพบุรี":["สระบุรี","อ่างทอง","สิงห์บุรี","ชัยนาท","นครสวรรค์"],
+  "ขอนแก่น":["เลย","หนองบัวลำภู","อุดรธานี","กาฬสินธุ์","มหาสารคาม","นครราชสีมา","ชัยภูมิ"],
+  "มุกดาหาร":["นครพนม","สกลนคร","กาฬสินธุ์","ร้อยเอ็ด","ยโสธร","อำนาจเจริญ"],
+  "นครพนม":["บึงกาฬ","สกลนคร","มุกดาหาร"],
+  "สกลนคร":["บึงกาฬ","นครพนม","มุกดาหาร","กาฬสินธุ์","อุดรธานี"],
+  "อุดรธานี":["หนองคาย","หนองบัวลำภู","เลย","ขอนแก่น","กาฬสินธุ์","สกลนคร","บึงกาฬ"],
+  "เลย":["หนองบัวลำภู","หนองคาย","อุดรธานี","ขอนแก่น","เพชรบูรณ์","พิษณุโลก"],
+  "ชัยภูมิ":["เพชรบูรณ์","ขอนแก่น","นครราชสีมา"],
+  "นครราชสีมา":["ชัยภูมิ","ขอนแก่น","บุรีรัมย์","สระแก้ว","ปราจีนบุรี","สระบุรี","ลพบุรี"],
+  "อุบลราชธานี":["ศรีสะเกษ","ยโสธร","อำนาจเจริญ"],
+  "เชียงใหม่":["เชียงราย","ลำปาง","ลำพูน","แม่ฮ่องสอน","ตาก"],
+  "เชียงราย":["เชียงใหม่","ลำปาง","พะเยา"],
+  "สงขลา":["นครศรีธรรมราช","พัทลุง","สตูล","ปัตตานี","ยะลา"],
+  "ชลบุรี":["ฉะเชิงเทรา","ระยอง"],
+  "ระยอง":["ชลบุรี","จันทบุรี"],
+};
+
+const C={green:"#16a34a",gl:"#22c55e",gp:"#dcfce7",gm:"#bbf7d0",gb:"#f0fdf4",
+  w:"#fff",g50:"#f9fafb",g100:"#f3f4f6",g200:"#e5e7eb",g300:"#d1d5db",g400:"#9ca3af",g500:"#6b7280",g600:"#4b5563",g800:"#1f2937",ac:"#059669"};
+const F={fontFamily:"'Sarabun',sans-serif"};
+const inp={width:"100%",boxSizing:"border-box",background:C.w,border:`1.5px solid ${C.g200}`,borderRadius:11,padding:"11px 14px",color:C.g800,fontSize:14,...F,outline:"none"};
+const lbl={display:"block",fontSize:12,color:C.green,marginBottom:5,fontWeight:600,...F};
+const panel={background:C.w,border:`1px solid ${C.g200}`,borderRadius:16,padding:"18px 18px",boxShadow:"0 2px 14px rgba(22,163,74,0.06)"};
+const chip=(on)=>({padding:"9px 14px",borderRadius:11,fontSize:13,cursor:"pointer",...F,fontWeight:on?700:600,background:on?C.green:C.w,color:on?C.w:C.g600,border:`1.5px solid ${on?C.green:C.g200}`,transition:"all .15s"});
+const seg=(on)=>({flex:1,padding:"11px 8px",borderRadius:12,fontSize:13.5,cursor:"pointer",...F,fontWeight:on?700:600,background:on?`linear-gradient(135deg,${C.green},${C.ac})`:C.w,color:on?C.w:C.g600,border:`1.5px solid ${on?C.green:C.g200}`,transition:"all .15s",boxShadow:on?"0 6px 14px rgba(22,163,74,0.25)":"none"});
+
+const ADMINS=["owen25853"];
+const isAdminUser=(u)=>!!u&&ADMINS.includes(u.username);
+
+function useResponsive(){
+  const[w,setW]=useState(typeof window!=="undefined"?window.innerWidth:1024);
+  useEffect(()=>{const on=()=>setW(window.innerWidth);window.addEventListener("resize",on);return()=>window.removeEventListener("resize",on);},[]);
+  return{w,isMobile:w<860};
+}
+
+function Modal({onClose,children,maxW=400}){
+  return(
+    <div style={{position:"fixed",inset:0,background:"rgba(15,23,42,0.55)",zIndex:600,display:"flex",alignItems:"center",justifyContent:"center",padding:16}} onClick={onClose}>
+      <div style={{background:C.w,borderRadius:20,padding:"24px 22px",maxWidth:maxW,width:"100%",boxShadow:"0 24px 60px rgba(0,0,0,0.3)",maxHeight:"92vh",overflowY:"auto"}} onClick={e=>e.stopPropagation()}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function HAC({label,value,onChange,placeholder}){
+  const[open,setOpen]=useState(false);
+  const[q,setQ]=useState(value);
+  useEffect(()=>{setQ(value);},[value]);
+  const fil=useMemo(()=>q?HOSPITALS.filter(h=>h.key.includes(q.toLowerCase())).slice(0,10):HOSPITALS.slice(0,8),[q]);
+  return(
+    <div style={{position:"relative"}}>
+      {label&&<label style={lbl}>{label}</label>}
+      <input value={q} onChange={e=>{setQ(e.target.value);onChange(e.target.value);setOpen(true);}} onFocus={()=>setOpen(true)} onBlur={()=>setTimeout(()=>setOpen(false),160)} placeholder={placeholder||"พิมพ์ชื่อ รพ. / อำเภอ / จังหวัด..."} style={inp}/>
+      {open&&fil.length>0&&(
+        <div style={{position:"absolute",top:"100%",left:0,right:0,zIndex:999,background:C.w,border:`1.5px solid ${C.gm}`,borderRadius:11,marginTop:3,maxHeight:260,overflowY:"auto",boxShadow:"0 8px 24px rgba(22,163,74,0.14)"}}>
+          {fil.map(h=>(
+            <div key={h.label} onMouseDown={()=>{onChange(h.label);setQ(h.label);setOpen(false);}} style={{padding:"9px 14px",cursor:"pointer",borderBottom:`1px solid ${C.g100}`}} onMouseEnter={e=>e.currentTarget.style.background=C.gp} onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
+              <div style={{fontSize:13,fontWeight:600,color:C.g800,...F}}>{h.n}</div>
+              <div style={{fontSize:11,color:C.g400,...F,marginTop:1,display:"flex",gap:6,alignItems:"center"}}>
+                {h.d} · {h.p}
+                <span style={{background:h.t==="รพศ"?"#fef3c7":h.t==="รพท"?"#dbeafe":"#f3f4f6",color:h.t==="รพศ"?"#92400e":h.t==="รพท"?"#1e40af":"#374151",border:`1px solid ${h.t==="รพศ"?"#fcd34d":h.t==="รพท"?"#93c5fd":"#d1d5db"}`,borderRadius:4,padding:"0 5px",fontSize:10,...F}}>{h.t}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MultiHosp({values,onChange}){
+  const[q,setQ]=useState("");
+  const[open,setOpen]=useState(false);
+  const fil=useMemo(()=>{const pool=HOSPITALS.filter(h=>!values.includes(h.label));return q?pool.filter(h=>h.key.includes(q.toLowerCase())).slice(0,10):pool.slice(0,7);},[q,values]);
+  const add=h=>{if(!values.includes(h.label)){onChange([...values,h.label]);setQ("");}};
+  const rm=l=>onChange(values.filter(v=>v!==l));
+  return(
+    <div>
+      <label style={lbl}>🎯 ต้องการย้ายไป รพ. (เลือกได้หลายแห่ง) *</label>
+      {values.length>0&&(
+        <div style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:8}}>
+          {values.map(v=>{const p=v.split(" · ");return(
+            <span key={v} style={{background:C.gp,border:`1.5px solid ${C.gm}`,color:C.ac,borderRadius:20,padding:"3px 10px 3px 12px",fontSize:12,...F,display:"flex",alignItems:"center",gap:5}}>
+              <strong>{p[0]}</strong>
+              <span onClick={()=>rm(v)} style={{cursor:"pointer",color:"#ef4444",fontWeight:700,fontSize:14}}>×</span>
+            </span>
+          );})}
+        </div>
+      )}
+      <div style={{position:"relative"}}>
+        <input value={q} onChange={e=>{setQ(e.target.value);setOpen(true);}} onFocus={()=>setOpen(true)} onBlur={()=>setTimeout(()=>setOpen(false),160)} placeholder="พิมพ์ชื่อ รพ. แล้วคลิกเพิ่ม..." style={inp}/>
+        {open&&fil.length>0&&(
+          <div style={{position:"absolute",top:"100%",left:0,right:0,zIndex:999,background:C.w,border:`1.5px solid ${C.gm}`,borderRadius:11,marginTop:3,maxHeight:260,overflowY:"auto",boxShadow:"0 8px 24px rgba(22,163,74,0.14)"}}>
+            {fil.map(h=>(
+              <div key={h.label} onMouseDown={()=>add(h)} style={{padding:"9px 14px",cursor:"pointer",borderBottom:`1px solid ${C.g100}`}} onMouseEnter={e=>e.currentTarget.style.background=C.gp} onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
+                <div style={{fontSize:13,fontWeight:600,color:C.green,...F}}>＋ {h.n}</div>
+                <div style={{fontSize:11,color:C.g400,...F}}>{h.d} · {h.p}</div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function WardAC({label,value,onChange}){
+  const[open,setOpen]=useState(false);
+  const[q,setQ]=useState(value);
+  useEffect(()=>{setQ(value);},[value]);
+  const fil=useMemo(()=>q?WARDS.filter(w=>w.toLowerCase().includes(q.toLowerCase())).slice(0,10):WARDS.slice(0,10),[q]);
+  return(
+    <div style={{position:"relative"}}>
+      <label style={lbl}>{label}</label>
+      <input value={q} onChange={e=>{setQ(e.target.value);onChange(e.target.value);setOpen(true);}} onFocus={()=>setOpen(true)} onBlur={()=>setTimeout(()=>setOpen(false),160)} placeholder="เช่น ICU Med, Ward อายุรกรรม..." style={inp}/>
+      {open&&fil.length>0&&(
+        <div style={{position:"absolute",top:"100%",left:0,right:0,zIndex:999,background:C.w,border:`1.5px solid ${C.gm}`,borderRadius:11,marginTop:3,maxHeight:240,overflowY:"auto",boxShadow:"0 8px 24px rgba(22,163,74,0.14)"}}>
+          {fil.map(w=>(
+            <div key={w} onMouseDown={()=>{onChange(w);setQ(w);setOpen(false);}} style={{padding:"9px 14px",cursor:"pointer",fontSize:13,...F,color:C.g800,borderBottom:`1px solid ${C.g100}`}} onMouseEnter={e=>e.currentTarget.style.background=C.gp} onMouseLeave={e=>e.currentTarget.style.background="transparent"}>{w}</div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ProvAC({label,value,onChange,placeholder}){
+  const[open,setOpen]=useState(false);
+  const[q,setQ]=useState(value||"");
+  useEffect(()=>{setQ(value||"");},[value]);
+  const fil=useMemo(()=>{const t=q.trim();return t?PROVINCES.filter(p=>p.startsWith(t)):PROVINCES;},[q]);
+  return(
+    <div style={{position:"relative"}}>
+      {label&&<label style={lbl}>{label}</label>}
+      <input value={q} onChange={e=>{setQ(e.target.value);onChange(e.target.value);setOpen(true);}} onFocus={()=>setOpen(true)} onBlur={()=>setTimeout(()=>setOpen(false),160)} placeholder={placeholder||"พิมพ์ชื่อขึ้นต้นจังหวัด..."} style={inp}/>
+      {open&&fil.length>0&&(
+        <div style={{position:"absolute",top:"100%",left:0,right:0,zIndex:999,background:C.w,border:`1.5px solid ${C.gm}`,borderRadius:11,marginTop:3,maxHeight:240,overflowY:"auto",boxShadow:"0 8px 24px rgba(22,163,74,0.14)"}}>
+          {fil.slice(0,40).map(p=>(
+            <div key={p} onMouseDown={()=>{onChange(p);setQ(p);setOpen(false);}} style={{padding:"9px 14px",cursor:"pointer",fontSize:14,...F,color:C.g800,borderBottom:`1px solid ${C.g100}`}} onMouseEnter={e=>e.currentTarget.style.background=C.gp} onMouseLeave={e=>e.currentTarget.style.background="transparent"}>{p}</div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function HTag({label}){
+  const p=label.split(" · ");
+  return(
+    <span style={{background:C.gp,border:`1px solid ${C.gm}`,color:C.ac,borderRadius:20,padding:"3px 10px",fontSize:11,...F,display:"inline-flex",alignItems:"center",gap:4}}>
+      <strong>{p[0]}</strong>
+      {p[1]&&<span style={{color:C.g400,fontSize:10}}>{p[1]}·{p[2]}</span>}
+    </span>
+  );
+}
+
+function Card({item,user,onContact,onEdit,onDelete}){
+  const[exp,setExp]=useState(false);
+  const fp=(item.from_hospital||"").split(" · ");
+  const mutual=item.isMutual;
+  const loggedIn=!!user;
+  const isOwner=user&&(isAdminUser(user)||(item.owner&&user.id===item.owner));
+  const avail=item.availability==="now"
+    ?{t:"🟢 พร้อมย้ายทันที",c:"#15803d",bg:"#dcfce7",bd:"#86efac"}
+    :item.availability==="wait"
+    ?{t:`🟡 ย้ายได้ในอีก ${item.wait_months||"?"} เดือน`,c:"#b45309",bg:"#fef3c7",bd:"#fcd34d"}
+    :null;
+  const meta=[item.level,(loggedIn&&item.gender)?item.gender:null,(loggedIn&&item.age)?`${item.age} ปี`:null,item.ward].filter(Boolean);
+  return(
+    <div style={{...panel,border:`1.5px solid ${mutual?C.green:C.g200}`,marginBottom:12,position:"relative",boxShadow:mutual?"0 4px 18px rgba(22,163,74,0.16)":"0 2px 10px rgba(0,0,0,0.05)"}}>
+      {mutual&&(<div style={{position:"absolute",top:-12,right:16,background:`linear-gradient(135deg,${C.green},${C.ac})`,color:"#fff",fontSize:11,fontWeight:700,padding:"3px 13px",borderRadius:20,...F,boxShadow:"0 3px 8px rgba(22,163,74,0.4)"}}>🔄 สลับได้เลย!</div>)}
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:10,marginBottom:12}}>
+        <div style={{display:"flex",gap:11,alignItems:"center",minWidth:0}}>
+          <div style={{width:42,height:42,borderRadius:"50%",flexShrink:0,background:mutual?`linear-gradient(135deg,${C.green},${C.gl})`:`linear-gradient(135deg,${C.gp},${C.gm})`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:19}}>{mutual?"🔄":"👤"}</div>
+          <div style={{minWidth:0}}>
+            {loggedIn?<div style={{fontWeight:700,fontSize:15,color:C.g800,...F}}>{item.name}</div>:<div style={{fontWeight:700,fontSize:13,color:C.g400,...F}}>🔒 เข้าสู่ระบบเพื่อดูชื่อ</div>}
+            <div style={{display:"flex",gap:5,flexWrap:"wrap",marginTop:4}}>
+              {meta.map((m,i)=>(<span key={i} style={{background:i===0?"#eff6ff":C.g100,border:`1px solid ${i===0?"#bfdbfe":C.g200}`,color:i===0?"#1e40af":C.g600,borderRadius:6,padding:"1px 8px",fontSize:11,...F}}>{m}</span>))}
+            </div>
+          </div>
+        </div>
+        <div style={{display:"flex",flexDirection:"column",alignItems:"flex-end",gap:6,flexShrink:0}}>
+          <span style={{fontSize:10,color:C.g400,...F}}>{item.posted_date}</span>
+          {loggedIn&&isOwner&&(
+            <div style={{display:"flex",gap:6}}>
+              <button onClick={()=>onEdit(item)} style={{background:"transparent",border:`1px solid ${C.g200}`,color:C.g600,borderRadius:8,padding:"3px 9px",fontSize:12,cursor:"pointer",...F}}>✏️</button>
+              <button onClick={()=>onDelete(item)} style={{background:"transparent",border:"1px solid #fecaca",color:"#ef4444",borderRadius:8,padding:"3px 9px",fontSize:12,cursor:"pointer",...F}}>🗑️</button>
+            </div>
+          )}
+        </div>
+      </div>
+      {avail&&<div style={{marginBottom:11}}><span style={{background:avail.bg,border:`1px solid ${avail.bd}`,color:avail.c,borderRadius:8,padding:"4px 11px",fontSize:12,fontWeight:700,...F}}>{avail.t}</span></div>}
+      <div style={{display:"flex",gap:10,flexWrap:"wrap"}}>
+        <div style={{flex:"1 1 150px",background:C.g50,borderRadius:10,padding:"9px 12px"}}>
+          <div style={{fontSize:10,color:C.g400,...F,marginBottom:3}}>📍 ปัจจุบันอยู่ที่</div>
+          <div style={{fontWeight:700,fontSize:13,color:"#7c3aed",...F}}>{fp[0]}</div>
+          <div style={{fontSize:11,color:C.g400,...F}}>{fp[1]} · {fp[2]}</div>
+        </div>
+        <div style={{flex:"1 1 150px"}}>
+          <div style={{fontSize:10,color:C.g400,...F,marginBottom:5}}>🎯 ต้องการย้ายไป</div>
+          <div style={{display:"flex",flexWrap:"wrap",gap:5}}>
+            {(exp?item.to_hospitals:item.to_hospitals.slice(0,2)).map(h=><HTag key={h} label={h}/>)}
+            {!exp&&item.to_hospitals.length>2&&(<span onClick={()=>setExp(true)} style={{cursor:"pointer",color:C.green,fontSize:11,...F,border:`1px dashed ${C.gm}`,borderRadius:20,padding:"2px 8px"}}>+{item.to_hospitals.length-2} อื่นๆ ▾</span>)}
+          </div>
+        </div>
+      </div>
+      <button onClick={()=>onContact(item)} style={{marginTop:14,width:"100%",background:loggedIn?C.gp:C.g100,border:`1.5px solid ${loggedIn?C.gm:C.g200}`,color:loggedIn?C.ac:C.g500,borderRadius:10,padding:"10px",fontSize:13,cursor:"pointer",...F,fontWeight:600}}>
+        {loggedIn?"📞 ดูข้อมูลติดต่อ":"🔒 เข้าสู่ระบบเพื่อดูช่องทางติดต่อ"}
+      </button>
+    </div>
+  );
+}
+
+const EMPTY_FORM={name:"",gender:"",age:"",level:"RN",from_hospital:"",ward:"",to_hospitals:[],availability:"now",wait_months:"3",phone:"",line_id:"",facebook:""};
+
+function App(){
+  const{isMobile}=useResponsive();
+  const[user,setUser]=useState(null);
+  const[authView,setAuthView]=useState(null);
+  const[authForm,setAuthForm]=useState({email:"",password:"",displayName:""});
+  const[authErr,setAuthErr]=useState("");
+  const[authLoading,setAuthLoading]=useState(false);
+  const[tab,setTab]=useState("search");
+  const[listings,setListings]=useState([]);
+  const[loadingListings,setLoadingListings]=useState(true);
+  const[contact,setContact]=useState(null);
+  const[success,setSuccess]=useState(false);
+  const[editItem,setEditItem]=useState(null);
+  const[deleteConfirm,setDeleteConfirm]=useState(null);
+  const[confirmPost,setConfirmPost]=useState(false);
+  const[searchMode,setSearchMode]=useState("match");
+  const[sMode,setSMode]=useState("province");
+  const[sFrom,setSFrom]=useState("");
+  const[sTo,setSTo]=useState("");
+  const[qProv,setQProv]=useState("");
+  const[qNear,setQNear]=useState(true);
+  const[form,setForm]=useState(EMPTY_FORM);
+  const[err,setErr]=useState("");
+  const[profileForm,setProfileForm]=useState({displayName:"",gender:"",age:""});
+  const[profileMsg,setProfileMsg]=useState("");
+  const[pwForm,setPwForm]=useState({n1:"",n2:""});
+  const[pwMsg,setPwMsg]=useState("");
+  const[dbErr,setDbErr]=useState("");
+
+  // Load session
+  useEffect(()=>{
+    (async()=>{
+      const{data:{session}}=await sb.auth.getSession();
+      if(session?.user){
+        const meta=session.user.user_metadata||{};
+        setUser({id:session.user.id,email:session.user.email,displayName:meta.display_name||session.user.email,gender:meta.gender||"",age:meta.age||""});
+      } else {
+        setAuthView("login");
+      }
+      await loadListings();
+    })();
+    const{data:{subscription}}=sb.auth.onAuthStateChange(async(_,session)=>{
+      if(session?.user){
+        const meta=session.user.user_metadata||{};
+        setUser({id:session.user.id,email:session.user.email,displayName:meta.display_name||session.user.email,gender:meta.gender||"",age:meta.age||""});
+      } else {
+        setUser(null);
+      }
+    });
+    return()=>subscription.unsubscribe();
+  },[]);
+
+  const loadListings=async()=>{
+    setLoadingListings(true);
+    const{data,error}=await sb.from("listings").select("*").order("created_at",{ascending:false});
+    if(error){setDbErr("โหลดข้อมูลไม่ได้: "+error.message);}
+    else{setListings(data||[]);}
+    setLoadingListings(false);
+  };
+
+  const doRegister=async()=>{
+    const{email,password,displayName}=authForm;
+    if(!email||!password||!displayName){setAuthErr("กรอกข้อมูลให้ครบ");return;}
+    if(password.length<6){setAuthErr("Password ต้องมีอย่างน้อย 6 ตัวอักษร");return;}
+    setAuthLoading(true);
+    const{error}=await sb.auth.signUp({email,password,options:{data:{display_name:displayName}}});
+    if(error){setAuthErr(error.message);}
+    else{setAuthView(null);setAuthForm({email:"",password:"",displayName:""});setAuthErr("");}
+    setAuthLoading(false);
+  };
+
+  const doLogin=async()=>{
+    const{email,password}=authForm;
+    if(!email||!password){setAuthErr("กรอก Email และ Password");return;}
+    setAuthLoading(true);
+    const{error}=await sb.auth.signInWithPassword({email,password});
+    if(error){setAuthErr("Email หรือ Password ไม่ถูกต้อง");}
+    else{setAuthView(null);setAuthForm({email:"",password:"",displayName:""});setAuthErr("");}
+    setAuthLoading(false);
+  };
+
+  const doLogout=async()=>{await sb.auth.signOut();setTab("search");};
+
+  const submitPost=()=>{
+    if(!form.name||!form.from_hospital||form.to_hospitals.length===0||!form.ward||!form.phone){
+      setErr("กรุณากรอก: ชื่อ, รพ.ปัจจุบัน, Ward, รพ.ปลายทาง, เบอร์โทร");return;}
+    setErr("");setConfirmPost(true);
+  };
+
+  const doPostConfirmed=async()=>{
+    const payload={...form,owner:user.id,posted_date:new Date().toISOString().split("T")[0]};
+    let error;
+    if(editItem){
+      ({error}=await sb.from("listings").update(payload).eq("id",editItem.id));
+    } else {
+      ({error}=await sb.from("listings").insert(payload));
+    }
+    if(error){setErr("บันทึกไม่ได้: "+error.message);setConfirmPost(false);return;}
+    await loadListings();
+    setForm(EMPTY_FORM);setConfirmPost(false);setEditItem(null);setSuccess(true);
+  };
+
+  const startEdit=(item)=>{
+    setForm({name:item.name||"",gender:item.gender||"",age:item.age||"",level:item.level||"RN",from_hospital:item.from_hospital||"",ward:item.ward||"",to_hospitals:item.to_hospitals||[],availability:item.availability||"now",wait_months:item.wait_months||"3",phone:item.phone||"",line_id:item.line_id||"",facebook:item.facebook||""});
+    setEditItem(item);setTab("post");setErr("");window.scrollTo(0,0);
+  };
+
+  const doDelete=async(item)=>{
+    const{error}=await sb.from("listings").delete().eq("id",item.id);
+    if(!error)await loadListings();
+    setDeleteConfirm(null);
+  };
+
+  const saveProfile=async()=>{
+    if(!user)return;
+    const{error}=await sb.auth.updateUser({data:{display_name:profileForm.displayName,gender:profileForm.gender,age:profileForm.age}});
+    if(error){setProfileMsg("❌ "+error.message);}
+    else{setUser(u=>({...u,displayName:profileForm.displayName,gender:profileForm.gender,age:profileForm.age}));setProfileMsg("✅ บันทึกข้อมูลส่วนตัวแล้ว");}
+  };
+
+  const changePassword=async()=>{
+    if(!pwForm.n1||!pwForm.n2){setPwMsg("กรอกให้ครบ");return;}
+    if(pwForm.n1.length<6){setPwMsg("รหัสผ่านอย่างน้อย 6 ตัว");return;}
+    if(pwForm.n1!==pwForm.n2){setPwMsg("รหัสผ่านทั้งสองช่องไม่ตรงกัน");return;}
+    const{error}=await sb.auth.updateUser({password:pwForm.n1});
+    if(error){setPwMsg("❌ "+error.message);}
+    else{setPwForm({n1:"",n2:""});setPwMsg("✅ เปลี่ยนรหัสผ่านสำเร็จ");}
+  };
+
+  const handleContact=(item)=>{if(!user){setAuthView("login");}else setContact(item);};
+  const go=(id)=>{
+    setEditItem(null);
+    setForm(id==="post"&&user?{...EMPTY_FORM,name:user.displayName||"",gender:user.gender||"",age:user.age||""}:EMPTY_FORM);
+    setErr("");setTab(id);window.scrollTo(0,0);
+  };
+
+  useEffect(()=>{
+    if(tab==="profile"&&user){setProfileForm({displayName:user.displayName||"",gender:user.gender||"",age:user.age||""});setProfileMsg("");setPwMsg("");setPwForm({n1:"",n2:""});}
+  },[tab,user]);
+
+  const matches=useMemo(()=>{
+    const to=sTo.trim(),from=sFrom.trim();
+    if(!to&&!from)return[];
+    const isP=sMode==="province";
+    const hit=(label,q)=>{if(!q)return true;if(isP)return(label.split(" · ")[2]||"")===q;return label.toLowerCase().includes(q.toLowerCase());};
+    if(from&&to)return listings.filter(l=>hit(l.from_hospital,to)&&l.to_hospitals.some(h=>hit(h,from))).map(l=>({...l,isMutual:true}));
+    if(from)return listings.filter(l=>hit(l.from_hospital,from)).map(l=>({...l,isMutual:false}));
+    return listings.filter(l=>l.to_hospitals.some(h=>hit(h,to))).map(l=>({...l,isMutual:false}));
+  },[sTo,sFrom,sMode,listings]);
+
+  const quickResults=useMemo(()=>{
+    if(!qProv)return[];
+    const set=new Set([qProv,...(qNear?(NEIGHBORS[qProv]||[]):[])]);
+    return listings.filter(l=>set.has((l.from_hospital||"").split(" · ")[2])).map(l=>({...l,isMutual:false}));
+  },[qProv,qNear,listings]);
+
+  const renderCard=(item)=><Card key={item.id} item={item} user={user} onContact={handleContact} onEdit={startEdit} onDelete={setDeleteConfirm}/>;
+
+  const NAV=[
+    {id:"search",icon:"🔍",label:"ค้นหา"},
+    {id:"post",icon:"✏️",label:editItem?"แก้ไข":"ลงประกาศ"},
+    ...(user?[{id:"mine",icon:"📋",label:"ของฉัน"}]:[]),
+    ...(user?[{id:"profile",icon:"⚙️",label:"โปรไฟล์"}]:[]),
+  ];
+
+  const Logo=()=>(
+    <div style={{display:"flex",alignItems:"center",gap:10}}>
+      <div style={{width:40,height:40,borderRadius:12,background:`linear-gradient(135deg,${C.green},${C.gl})`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:20,boxShadow:"0 6px 14px rgba(22,163,74,0.3)"}}>🏥</div>
+      <div>
+        <div style={{fontSize:15,fontWeight:800,color:C.green,letterSpacing:-.3}}>THAI NURSE MATCH</div>
+        <div style={{fontSize:10,color:C.g400,...F}}>จับคู่สลับย้าย พยาบาล</div>
+      </div>
+    </div>
+  );
+
+  const SideBtn=(n)=>(
+    <button key={n.id} onClick={()=>go(n.id)} style={{display:"flex",alignItems:"center",gap:12,width:"100%",textAlign:"left",background:tab===n.id?`linear-gradient(135deg,${C.green},${C.ac})`:"transparent",color:tab===n.id?"#fff":C.g600,border:"none",borderRadius:12,padding:"12px 14px",fontSize:15,fontWeight:tab===n.id?700:500,cursor:"pointer",...F,boxShadow:tab===n.id?"0 6px 16px rgba(22,163,74,0.28)":"none",transition:"all .15s"}}>
+      <span style={{fontSize:18}}>{n.icon}</span>{n.label}
+    </button>
+  );
+
+  const AuthBtns=({full})=>(
+    <div style={{display:"flex",gap:8,flexDirection:full?"column":"row"}}>
+      <button onClick={()=>{setAuthView("login");setAuthErr("");}} style={{flex:1,background:`linear-gradient(135deg,${C.green},${C.ac})`,border:"none",color:C.w,borderRadius:10,padding:"10px 14px",fontSize:13,cursor:"pointer",...F,fontWeight:700}}>เข้าสู่ระบบ</button>
+      <button onClick={()=>{setAuthView("register");setAuthErr("");}} style={{flex:1,background:"transparent",border:`1.5px solid ${C.green}`,color:C.green,borderRadius:10,padding:"10px 14px",fontSize:13,cursor:"pointer",...F,fontWeight:600}}>สมัครสมาชิก</button>
+    </div>
+  );
+
+  const UserBox=()=>(
+    <div>
+      <div onClick={()=>go("profile")} style={{display:"flex",alignItems:"center",gap:10,cursor:"pointer",padding:"8px",borderRadius:12,background:C.gb,border:`1px solid ${C.gm}`}}>
+        <div style={{width:38,height:38,borderRadius:"50%",background:`linear-gradient(135deg,${C.green},${C.gl})`,color:"#fff",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:800,fontSize:16,flexShrink:0}}>{(user.displayName||"U").slice(0,1)}</div>
+        <div style={{minWidth:0}}>
+          <div style={{fontSize:13,fontWeight:700,color:C.g800,...F,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{user.displayName}</div>
+          <div style={{fontSize:10,color:C.g400,...F}}>{user.email}</div>
+        </div>
+      </div>
+      <button onClick={doLogout} style={{marginTop:8,width:"100%",background:"transparent",border:`1px solid ${C.g200}`,color:C.g500,borderRadius:10,padding:"8px",fontSize:12,cursor:"pointer",...F}}>ออกจากระบบ</button>
+    </div>
+  );
+
+  return(
+    <div style={{...F,color:C.g800,background:C.gb,minHeight:"100vh"}}>
+      {dbErr&&<div style={{background:"#fef2f2",color:"#dc2626",padding:"8px 16px",fontSize:12,textAlign:"center",...F}}>{dbErr}</div>}
+      <div style={{display:"flex",minHeight:"100vh"}}>
+        {!isMobile&&(
+          <aside style={{width:240,flexShrink:0,background:C.w,borderRight:`1px solid ${C.g200}`,position:"sticky",top:0,height:"100vh",display:"flex",flexDirection:"column",padding:"22px 16px"}}>
+            <Logo/>
+            <nav style={{display:"flex",flexDirection:"column",gap:6,marginTop:26}}>{NAV.map(SideBtn)}</nav>
+            <div style={{marginTop:"auto",fontSize:10,color:C.g400,...F,textAlign:"center",padding:"10px 0"}}>ฐานข้อมูล รพ.รัฐ · {WARDS.length} แผนก</div>
+            <div style={{borderTop:`1px solid ${C.g100}`,paddingTop:14}}>{user?<UserBox/>:<AuthBtns full/>}</div>
+          </aside>
+        )}
+
+        <div style={{flex:1,minWidth:0,display:"flex",flexDirection:"column"}}>
+          {isMobile&&(
+            <header style={{position:"sticky",top:0,zIndex:150,background:C.w,borderBottom:`1px solid ${C.g200}`,padding:"10px 14px",display:"flex",alignItems:"center",justifyContent:"space-between",boxShadow:"0 2px 10px rgba(22,163,74,0.06)"}}>
+              <Logo/>
+              {user?(
+                <div onClick={()=>go("profile")} style={{width:36,height:36,borderRadius:"50%",background:`linear-gradient(135deg,${C.green},${C.gl})`,color:"#fff",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:800,cursor:"pointer"}}>{(user.displayName||"U").slice(0,1)}</div>
+              ):(
+                <button onClick={()=>{setAuthView("login");setAuthErr("");}} style={{background:`linear-gradient(135deg,${C.green},${C.ac})`,border:"none",color:C.w,borderRadius:9,padding:"7px 14px",fontSize:12,cursor:"pointer",...F,fontWeight:700}}>เข้าสู่ระบบ</button>
+              )}
+            </header>
+          )}
+
+          <div style={{flex:1,width:"100%",maxWidth:780,margin:"0 auto",boxSizing:"border-box",padding:isMobile?"14px 12px 96px":"26px 30px"}}>
+
+            {tab==="search"&&(
+              <div>
+                <div style={{display:"flex",gap:8,marginBottom:16}}>
+                  <button onClick={()=>setSearchMode("match")} style={seg(searchMode==="match")}>🔄 จับคู่สลับ</button>
+                  <button onClick={()=>setSearchMode("quick")} style={seg(searchMode==="quick")}>⚡ ค้นหาด่วน</button>
+                </div>
+
+                {searchMode==="match"&&(
+                  <div>
+                    <div style={{...panel,marginBottom:16}}>
+                      <div style={{fontSize:14,fontWeight:700,color:C.green,marginBottom:12}}>🔄 จับคู่สลับย้าย</div>
+                      <div style={{display:"flex",gap:8,marginBottom:14}}>
+                        {[["province","🗺️ ระดับจังหวัด"],["hospital","🏥 ระบุ รพ."]].map(([m,label])=>(
+                          <button key={m} onClick={()=>{setSMode(m);setSFrom("");setSTo("");}} style={{...chip(sMode===m),flex:1}}>{label}</button>
+                        ))}
+                      </div>
+                      {sMode==="province"?(
+                        <div style={{display:"grid",gap:11}}>
+                          <ProvAC label="📍 ฉันอยู่ที่จังหวัด (ไม่บังคับ)" value={sFrom} onChange={setSFrom}/>
+                          <ProvAC label="🎯 ต้องการย้ายไปจังหวัด *" value={sTo} onChange={setSTo}/>
+                        </div>
+                      ):(
+                        <div style={{display:"grid",gap:11}}>
+                          <HAC label="📍 ฉันอยู่ที่ รพ. (ไม่บังคับ)" value={sFrom} onChange={setSFrom}/>
+                          <HAC label="🎯 ต้องการย้ายไป รพ. *" value={sTo} onChange={setSTo}/>
+                        </div>
+                      )}
+                      {(sFrom||sTo)&&(<button onClick={()=>{setSFrom("");setSTo("");}} style={{marginTop:11,background:"transparent",border:`1px solid ${C.g200}`,color:C.g400,borderRadius:9,padding:"5px 13px",fontSize:11,cursor:"pointer",...F}}>✕ ล้างทั้งหมด</button>)}
+                    </div>
+                    {loadingListings?<div style={{textAlign:"center",padding:40,color:C.g400,...F}}>⏳ กำลังโหลด...</div>
+                    :!sTo&&!sFrom?<EmptyBox icon="🔍" title="เลือกจังหวัดหรือ รพ. เพื่อเริ่มค้นหา" sub="ข้อมูลแบบ Real-time จากทุกคนทั่วประเทศ"/>
+                    :matches.length===0?<EmptyBox icon="😔" title="ยังไม่มีคู่สลับที่ตรงกัน" sub="ลองลงประกาศไว้ รอคนที่ตรงกันติดต่อมา"/>
+                    :<div><CountPill text={sFrom&&sTo?`🔄 พบคู่สลับ ${matches.length} คน`:`📋 พบ ${matches.length} ประกาศ`}/>{matches.map(renderCard)}</div>}
+                  </div>
+                )}
+
+                {searchMode==="quick"&&(
+                  <div>
+                    <div style={{...panel,marginBottom:16}}>
+                      <div style={{fontSize:14,fontWeight:700,color:C.green,marginBottom:4}}>⚡ ค้นหาด่วน ตามพื้นที่</div>
+                      <div style={{fontSize:11.5,color:C.g500,marginBottom:13,...F}}>ดูทุกประกาศในพื้นที่ + จังหวัดใกล้เคียง</div>
+                      <ProvAC label="🗺️ เลือกจังหวัด" value={qProv} onChange={setQProv}/>
+                      <button onClick={()=>setQNear(v=>!v)} style={{marginTop:12,display:"flex",alignItems:"center",gap:9,width:"100%",background:qNear?C.gp:C.w,border:`1.5px solid ${qNear?C.gm:C.g200}`,borderRadius:11,padding:"10px 13px",cursor:"pointer",...F}}>
+                        <span style={{width:22,height:22,borderRadius:6,border:`2px solid ${qNear?C.green:C.g300}`,background:qNear?C.green:C.w,color:"#fff",display:"flex",alignItems:"center",justifyContent:"center",fontSize:13}}>{qNear?"✓":""}</span>
+                        <span style={{fontSize:13,fontWeight:600,color:qNear?C.ac:C.g600}}>รวมจังหวัดใกล้เคียงด้วย</span>
+                      </button>
+                    </div>
+                    {loadingListings?<div style={{textAlign:"center",padding:40,color:C.g400,...F}}>⏳ กำลังโหลด...</div>
+                    :!qProv?<EmptyBox icon="⚡" title="เลือกจังหวัดเพื่อค้นหาด่วน" sub="ข้อมูล Real-time จากทุกคนทั่วประเทศ"/>
+                    :quickResults.length===0?<EmptyBox icon="😔" title="ยังไม่มีประกาศในพื้นที่นี้" sub="ลองเปิดรวมจังหวัดใกล้เคียง หรือลงประกาศไว้"/>
+                    :<div><CountPill text={`⚡ พบ ${quickResults.length} ประกาศ`}/>{quickResults.map(renderCard)}</div>}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {tab==="mine"&&user&&(
+              <div>
+                <div style={{fontSize:13,color:C.g500,marginBottom:12,...F,fontWeight:600}}>📋 ประกาศของฉัน</div>
+                {listings.filter(l=>l.owner===user.id).length===0?(
+                  <div style={{...panel,textAlign:"center",padding:"40px 20px",border:`1.5px dashed ${C.g200}`}}>
+                    <div style={{fontSize:38,marginBottom:8}}>📋</div>
+                    <div style={{color:C.g500,fontSize:14,...F}}>คุณยังไม่มีประกาศ</div>
+                    <button onClick={()=>go("post")} style={{marginTop:14,background:`linear-gradient(135deg,${C.green},${C.ac})`,border:"none",color:C.w,borderRadius:10,padding:"10px 22px",fontSize:14,cursor:"pointer",...F,fontWeight:700}}>+ ลงประกาศแรก</button>
+                  </div>
+                ):listings.filter(l=>l.owner===user.id).map(renderCard)}
+              </div>
+            )}
+
+            {tab==="post"&&(
+              <div style={panel}>
+                {!user?(
+                  <div style={{textAlign:"center",padding:"30px 16px"}}>
+                    <div style={{fontSize:42,marginBottom:10}}>🔐</div>
+                    <div style={{fontSize:16,fontWeight:700,color:C.g800,marginBottom:6,...F}}>ต้องเข้าสู่ระบบก่อน</div>
+                    <div style={{maxWidth:240,margin:"0 auto"}}><AuthBtns full/></div>
+                  </div>
+                ):(
+                  <>
+                    <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:18}}>
+                      <div style={{fontSize:16,color:C.green,fontWeight:700}}>{editItem?"✏️ แก้ไขประกาศ":"📋 ลงประกาศย้าย"}</div>
+                      {editItem&&<button onClick={()=>{setEditItem(null);setForm(EMPTY_FORM);setErr("");}} style={{background:"transparent",border:`1px solid ${C.g200}`,color:C.g400,borderRadius:9,padding:"5px 11px",fontSize:11,cursor:"pointer",...F}}>✕ ยกเลิก</button>}
+                    </div>
+                    <div style={{display:"grid",gap:15}}>
+                      <div><label style={lbl}>ชื่อ - นามสกุล *</label><input value={form.name} onChange={e=>setForm(f=>({...f,name:e.target.value}))} placeholder="ชื่อ นามสกุล" style={inp}/></div>
+                      <div style={{display:"flex",gap:11,flexWrap:"wrap"}}>
+                        <div style={{flex:"1 1 120px"}}>
+                          <label style={lbl}>เพศ</label>
+                          <select value={form.gender} onChange={e=>setForm(f=>({...f,gender:e.target.value}))} style={{...inp,background:C.w}}>
+                            <option value="">— เลือก —</option><option>หญิง</option><option>ชาย</option><option>อื่นๆ</option>
+                          </select>
+                        </div>
+                        <div style={{flex:"1 1 90px"}}><label style={lbl}>อายุ (ปี)</label><input type="number" min="18" max="70" value={form.age} onChange={e=>setForm(f=>({...f,age:e.target.value}))} placeholder="30" style={inp}/></div>
+                        <div style={{flex:"1 1 130px"}}>
+                          <label style={lbl}>ระดับ</label>
+                          <select value={form.level} onChange={e=>setForm(f=>({...f,level:e.target.value}))} style={{...inp,background:C.w}}>
+                            <option>RN</option><option>PN</option><option>NA</option><option>หัวหน้าฝ่าย</option>
+                          </select>
+                        </div>
+                      </div>
+                      <HAC label="📍 ปัจจุบันอยู่ที่ รพ. *" value={form.from_hospital} onChange={v=>setForm(f=>({...f,from_hospital:v}))}/>
+                      <WardAC label="🏷️ Ward / แผนกปัจจุบัน *" value={form.ward} onChange={v=>setForm(f=>({...f,ward:v}))}/>
+                      <MultiHosp values={form.to_hospitals} onChange={v=>setForm(f=>({...f,to_hospitals:v}))}/>
+                      <div>
+                        <label style={lbl}>⏱️ ความพร้อมในการย้าย *</label>
+                        <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+                          {[["now","🟢 พร้อมย้ายทันที"],["wait","🟡 รอก่อน (ระบุเดือน)"]].map(([v,t])=>(<button key={v} onClick={()=>setForm(f=>({...f,availability:v}))} style={{...chip(form.availability===v),flex:"1 1 150px"}}>{t}</button>))}
+                        </div>
+                        {form.availability==="wait"&&(<div style={{marginTop:9,display:"flex",alignItems:"center",gap:9}}><span style={{fontSize:13,color:C.g600,...F}}>พร้อมย้ายในอีก</span><input type="number" min="1" max="36" value={form.wait_months} onChange={e=>setForm(f=>({...f,wait_months:e.target.value}))} style={{...inp,width:90}}/><span style={{fontSize:13,color:C.g600,...F}}>เดือน</span></div>)}
+                      </div>
+                      <div style={{background:C.gb,border:`1.5px solid ${C.gm}`,borderRadius:13,padding:"15px 16px"}}>
+                        <div style={{fontSize:12,fontWeight:700,color:C.green,marginBottom:12}}>📬 ช่องทางติดต่อ</div>
+                        <div style={{display:"grid",gap:11}}>
+                          <div><label style={lbl}>📞 เบอร์โทรศัพท์ *</label><input value={form.phone} onChange={e=>setForm(f=>({...f,phone:e.target.value}))} placeholder="08X-XXX-XXXX" style={inp}/></div>
+                          <div><label style={lbl}>💚 LINE ID</label><input value={form.line_id} onChange={e=>setForm(f=>({...f,line_id:e.target.value}))} placeholder="line id" style={inp}/></div>
+                          <div><label style={lbl}>📘 Facebook</label><input value={form.facebook} onChange={e=>setForm(f=>({...f,facebook:e.target.value}))} placeholder="ชื่อหรือลิงก์" style={inp}/></div>
+                        </div>
+                      </div>
+                    </div>
+                    {err&&<div style={{marginTop:12,background:"#fef2f2",border:"1px solid #fecaca",borderRadius:10,padding:"9px 13px",color:"#dc2626",fontSize:12,...F}}>{err}</div>}
+                    <button onClick={submitPost} style={{marginTop:18,width:"100%",background:`linear-gradient(135deg,${C.green},${C.ac})`,border:"none",color:C.w,borderRadius:12,padding:"14px",fontSize:15,fontWeight:700,cursor:"pointer",...F,boxShadow:"0 6px 18px rgba(22,163,74,0.3)"}}>{editItem?"💾 บันทึกการแก้ไข":"✓ ตรวจสอบและลงประกาศ"}</button>
+                  </>
+                )}
+              </div>
+            )}
+
+            {tab==="profile"&&user&&(
+              <div>
+                <div style={{...panel,marginBottom:16}}>
+                  <div style={{fontSize:16,fontWeight:700,color:C.green,marginBottom:4}}>⚙️ ข้อมูลส่วนตัว</div>
+                  <div style={{fontSize:11.5,color:C.g500,marginBottom:15,...F}}>{user.email}</div>
+                  <div style={{display:"grid",gap:13}}>
+                    <div><label style={lbl}>ชื่อที่แสดง</label><input value={profileForm.displayName} onChange={e=>setProfileForm(f=>({...f,displayName:e.target.value}))} style={inp}/></div>
+                    <div style={{display:"flex",gap:11}}>
+                      <div style={{flex:1}}><label style={lbl}>เพศ</label><select value={profileForm.gender} onChange={e=>setProfileForm(f=>({...f,gender:e.target.value}))} style={{...inp,background:C.w}}><option value="">— เลือก —</option><option>หญิง</option><option>ชาย</option><option>อื่นๆ</option></select></div>
+                      <div style={{width:120}}><label style={lbl}>อายุ (ปี)</label><input type="number" min="18" max="70" value={profileForm.age} onChange={e=>setProfileForm(f=>({...f,age:e.target.value}))} style={inp}/></div>
+                    </div>
+                  </div>
+                  {profileMsg&&<div style={{marginTop:11,fontSize:12.5,color:profileMsg[0]==="✅"?C.green:"#dc2626",...F,fontWeight:600}}>{profileMsg}</div>}
+                  <button onClick={saveProfile} style={{marginTop:15,width:"100%",background:`linear-gradient(135deg,${C.green},${C.ac})`,border:"none",color:C.w,borderRadius:11,padding:"12px",fontSize:14,fontWeight:700,cursor:"pointer",...F}}>💾 บันทึกข้อมูล</button>
+                </div>
+                <div style={panel}>
+                  <div style={{fontSize:16,fontWeight:700,color:C.green,marginBottom:15}}>🔑 เปลี่ยนรหัสผ่าน</div>
+                  <div style={{display:"grid",gap:12}}>
+                    <div><label style={lbl}>รหัสผ่านใหม่ (อย่างน้อย 6 ตัว)</label><input type="password" value={pwForm.n1} onChange={e=>setPwForm(f=>({...f,n1:e.target.value}))} style={inp}/></div>
+                    <div><label style={lbl}>ยืนยันรหัสผ่านใหม่</label><input type="password" value={pwForm.n2} onChange={e=>setPwForm(f=>({...f,n2:e.target.value}))} style={inp}/></div>
+                  </div>
+                  {pwMsg&&<div style={{marginTop:11,fontSize:12.5,color:pwMsg[0]==="✅"?C.green:"#dc2626",...F,fontWeight:600}}>{pwMsg}</div>}
+                  <button onClick={changePassword} style={{marginTop:15,width:"100%",background:C.w,border:`1.5px solid ${C.green}`,color:C.green,borderRadius:11,padding:"12px",fontSize:14,fontWeight:700,cursor:"pointer",...F}}>🔑 เปลี่ยนรหัสผ่าน</button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {isMobile&&(
+        <nav style={{position:"fixed",bottom:0,left:0,right:0,zIndex:200,background:C.w,borderTop:`1px solid ${C.g200}`,display:"flex",boxShadow:"0 -4px 16px rgba(0,0,0,0.06)"}}>
+          {NAV.map(n=>(
+            <button key={n.id} onClick={()=>go(n.id)} style={{flex:1,background:"transparent",border:"none",padding:"9px 2px",cursor:"pointer",...F,color:tab===n.id?C.green:C.g400}}>
+              <div style={{fontSize:20}}>{n.icon}</div>
+              <div style={{fontSize:10,fontWeight:tab===n.id?700:500,marginTop:3}}>{n.label}</div>
+              <div style={{height:3,width:20,background:tab===n.id?C.green:"transparent",borderRadius:3,margin:"4px auto 0"}}/>
+            </button>
+          ))}
+        </nav>
+      )}
+
+      {authView&&(
+        <Modal onClose={()=>setAuthView(null)} maxW={370}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:18}}>
+            <div style={{fontSize:18,fontWeight:800,color:C.green,...F}}>{authView==="login"?"🔑 เข้าสู่ระบบ":"✨ สมัครสมาชิก"}</div>
+            <button onClick={()=>setAuthView(null)} style={{background:"transparent",border:"none",fontSize:22,cursor:"pointer",color:C.g400}}>×</button>
+          </div>
+          <div style={{textAlign:"center",marginBottom:16,fontSize:12,color:C.g500,...F,lineHeight:1.6}}>เข้าสู่ระบบเพื่อดูชื่อและช่องทางติดต่อ<br/>และลงประกาศของคุณ</div>
+          <div style={{display:"grid",gap:12}}>
+            {authView==="register"&&(<div><label style={lbl}>ชื่อที่แสดง *</label><input value={authForm.displayName} onChange={e=>setAuthForm(f=>({...f,displayName:e.target.value}))} placeholder="ชื่อ นามสกุล หรือชื่อเล่น" style={inp}/></div>)}
+            <div><label style={lbl}>Email *</label><input type="email" value={authForm.email} onChange={e=>setAuthForm(f=>({...f,email:e.target.value.trim()}))} placeholder="example@email.com" style={inp} autoCapitalize="none"/></div>
+            <div><label style={lbl}>Password *</label><input type="password" value={authForm.password} onChange={e=>setAuthForm(f=>({...f,password:e.target.value}))} placeholder="อย่างน้อย 6 ตัวอักษร" style={inp}/></div>
+          </div>
+          {authErr&&<div style={{marginTop:11,background:"#fef2f2",border:"1px solid #fecaca",borderRadius:10,padding:"9px 13px",color:"#dc2626",fontSize:12,...F}}>{authErr}</div>}
+          <button onClick={authView==="login"?doLogin:doRegister} disabled={authLoading} style={{marginTop:16,width:"100%",background:`linear-gradient(135deg,${C.green},${C.ac})`,border:"none",color:C.w,borderRadius:11,padding:"13px",fontSize:15,fontWeight:700,cursor:"pointer",...F,opacity:authLoading?0.7:1}}>{authLoading?"⏳ กำลังดำเนินการ...":authView==="login"?"เข้าสู่ระบบ":"สมัครสมาชิก"}</button>
+          <div style={{marginTop:14,textAlign:"center",fontSize:12,color:C.g400,...F}}>
+            {authView==="login"?(<>ยังไม่มีบัญชี? <span onClick={()=>{setAuthView("register");setAuthErr("");}} style={{color:C.green,cursor:"pointer",fontWeight:700}}>สมัครสมาชิก</span></>):(<>มีบัญชีแล้ว? <span onClick={()=>{setAuthView("login");setAuthErr("");}} style={{color:C.green,cursor:"pointer",fontWeight:700}}>เข้าสู่ระบบ</span></>)}
+          </div>
+        </Modal>
+      )}
+
+      {contact&&(
+        <Modal onClose={()=>setContact(null)} maxW={390}>
+          <div style={{display:"flex",gap:11,alignItems:"center",marginBottom:14}}>
+            <div style={{width:44,height:44,borderRadius:"50%",background:`linear-gradient(135deg,${C.gp},${C.gm})`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:21}}>👤</div>
+            <div>
+              <div style={{fontWeight:700,fontSize:15,color:C.g800,...F}}>{contact.name}</div>
+              <div style={{fontSize:11,color:C.g400,...F}}>{[contact.level,contact.gender,contact.age?`${contact.age} ปี`:null,contact.ward].filter(Boolean).join(" · ")}</div>
+            </div>
+          </div>
+          <div style={{marginBottom:12}}>
+            <div style={{fontSize:11,color:C.g400,marginBottom:5,...F}}>🎯 ต้องการย้ายไป</div>
+            <div style={{display:"flex",flexWrap:"wrap",gap:5}}>{contact.to_hospitals.map(h=><HTag key={h} label={h}/>)}</div>
+          </div>
+          <div style={{background:C.gb,border:`1.5px solid ${C.gm}`,borderRadius:13,padding:"14px",marginBottom:14}}>
+            <div style={{fontSize:12,fontWeight:700,color:C.green,marginBottom:10}}>📬 ช่องทางติดต่อ</div>
+            {contact.phone&&<div style={{display:"flex",gap:8,alignItems:"center",marginBottom:8}}><span style={{fontSize:18}}>📞</span><a href={`tel:${contact.phone}`} style={{fontSize:15,fontWeight:700,color:C.g800,...F,textDecoration:"none"}}>{contact.phone}</a></div>}
+            {contact.line_id&&<div style={{display:"flex",gap:8,alignItems:"center",marginBottom:8}}><span style={{fontSize:18}}>💚</span><span style={{fontSize:14,...F}}>LINE: <b>{contact.line_id}</b></span></div>}
+            {contact.facebook&&<div style={{display:"flex",gap:8,alignItems:"center"}}><span style={{fontSize:18}}>📘</span><span style={{fontSize:14,...F}}>FB: <b>{contact.facebook}</b></span></div>}
+          </div>
+          <button onClick={()=>setContact(null)} style={{width:"100%",background:C.gp,border:`1.5px solid ${C.gm}`,color:C.ac,borderRadius:11,padding:"11px",cursor:"pointer",...F,fontSize:14,fontWeight:600}}>ปิด</button>
+        </Modal>
+      )}
+
+      {confirmPost&&(
+        <Modal onClose={()=>setConfirmPost(false)} maxW={380}>
+          <div style={{textAlign:"center",marginBottom:14}}>
+            <div style={{fontSize:40,marginBottom:6}}>📋</div>
+            <div style={{fontSize:17,fontWeight:700,color:C.g800,...F}}>ยืนยันการลงประกาศ</div>
+            <div style={{fontSize:12.5,color:C.g500,marginTop:6,...F,lineHeight:1.6}}>กรุณาตรวจสอบว่าข้อมูลและช่องทางติดต่อ<br/>ถูกต้องครบถ้วน ก่อนเผยแพร่</div>
+          </div>
+          <div style={{background:C.gb,border:`1px solid ${C.gm}`,borderRadius:12,padding:"13px 15px",fontSize:13,...F,lineHeight:1.9,color:C.g800}}>
+            <div>👤 <b>{form.name}</b> {form.gender} {form.age&&`· ${form.age} ปี`}</div>
+            <div>📍 {(form.from_hospital||"").split(" · ")[0]}</div>
+            <div>🎯 ย้ายไป {form.to_hospitals.length} แห่ง</div>
+            <div>⏱️ {form.availability==="now"?"พร้อมย้ายทันที":`รออีก ${form.wait_months} เดือน`}</div>
+            <div>📞 {form.phone}</div>
+          </div>
+          <div style={{display:"flex",gap:9,marginTop:16}}>
+            <button onClick={()=>setConfirmPost(false)} style={{flex:1,background:C.g100,border:`1px solid ${C.g200}`,color:C.g600,borderRadius:11,padding:"12px",cursor:"pointer",...F,fontSize:14}}>← แก้ไข</button>
+            <button onClick={doPostConfirmed} style={{flex:1.4,background:`linear-gradient(135deg,${C.green},${C.ac})`,border:"none",color:C.w,borderRadius:11,padding:"12px",cursor:"pointer",...F,fontSize:14,fontWeight:700}}>✓ ยืนยันถูกต้อง</button>
+          </div>
+        </Modal>
+      )}
+
+      {deleteConfirm&&(
+        <Modal onClose={()=>setDeleteConfirm(null)} maxW={330}>
+          <div style={{textAlign:"center"}}>
+            <div style={{fontSize:42,marginBottom:10}}>🗑️</div>
+            <div style={{fontSize:16,fontWeight:700,color:C.g800,marginBottom:6,...F}}>ลบประกาศ?</div>
+            <div style={{fontSize:13,color:C.g500,marginBottom:20,...F}}>ประกาศของ <b>{deleteConfirm.name}</b> จะถูกลบถาวร</div>
+            <div style={{display:"flex",gap:9}}>
+              <button onClick={()=>setDeleteConfirm(null)} style={{flex:1,background:C.g100,border:`1px solid ${C.g200}`,color:C.g600,borderRadius:11,padding:"11px",cursor:"pointer",...F,fontSize:14}}>ยกเลิก</button>
+              <button onClick={()=>doDelete(deleteConfirm)} style={{flex:1,background:"#ef4444",border:"none",color:C.w,borderRadius:11,padding:"11px",cursor:"pointer",...F,fontSize:14,fontWeight:700}}>ลบเลย</button>
+            </div>
+          </div>
+        </Modal>
+      )}
+
+      {success&&(
+        <Modal onClose={()=>{setSuccess(false);go("search");}} maxW={310}>
+          <div style={{textAlign:"center"}}>
+            <div style={{fontSize:52,marginBottom:10}}>✅</div>
+            <div style={{fontSize:18,fontWeight:700,color:C.green,marginBottom:8,...F}}>{editItem?"แก้ไขสำเร็จ!":"ลงประกาศสำเร็จ!"}</div>
+            <div style={{fontSize:13,color:C.g500,marginBottom:20,...F}}>ทุกคนจะเห็นประกาศของคุณแล้ว 🎉</div>
+            <button onClick={()=>{setSuccess(false);go("search");}} style={{width:"100%",background:`linear-gradient(135deg,${C.green},${C.ac})`,border:"none",color:C.w,borderRadius:11,padding:"12px",cursor:"pointer",...F,fontSize:14,fontWeight:700}}>ไปที่หน้าค้นหา</button>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+function EmptyBox({icon,title,sub}){
+  return(
+    <div style={{background:C.w,border:`1.5px dashed ${C.g200}`,borderRadius:16,padding:"42px 20px",textAlign:"center",boxShadow:"none"}}>
+      <div style={{fontSize:38,marginBottom:8}}>{icon}</div>
+      <div style={{color:C.g600,fontSize:14,fontWeight:600,...F}}>{title}</div>
+      {sub&&<div style={{color:C.g400,fontSize:12,marginTop:5,...F}}>{sub}</div>}
+    </div>
+  );
+}
+
+function CountPill({text}){
+  return(
+    <div style={{marginBottom:13}}>
+      <span style={{background:`linear-gradient(135deg,${C.gp},${C.gb})`,border:`1.5px solid ${C.gm}`,borderRadius:11,padding:"8px 15px",fontSize:12.5,color:C.ac,fontWeight:700,...F}}>{text}</span>
+    </div>
+  );
+}
+
+const C_ref={green:"#16a34a",gl:"#22c55e",gp:"#dcfce7",gm:"#bbf7d0",gb:"#f0fdf4",w:"#fff",g50:"#f9fafb",g100:"#f3f4f6",g200:"#e5e7eb",g300:"#d1d5db",g400:"#9ca3af",g500:"#6b7280",g600:"#4b5563",g800:"#1f2937",ac:"#059669"};
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
